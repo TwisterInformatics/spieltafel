@@ -2,7 +2,7 @@
   "expo": {
     "name": "Spieltafel",
     "slug": "spieltafel",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "spieltafel",
@@ -22,7 +22,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "ch.spieltafel.app",
-      "versionCode": 6
+      "versionCode": 7
     },
     "web": {
       "output": "single",

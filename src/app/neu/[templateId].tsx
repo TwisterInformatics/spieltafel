@@ -8,8 +8,8 @@ import { Avatar, Button, Card, Chip, Hint, Label, NumberField, Screen, Title, us
 import { useScaledStyles } from '@/constants/layout';
 import { Colors, PlayerColors } from '@/constants/theme';
 import { createGame, recentPlayers } from '@/data/db';
-import { getTemplate } from '@/domain/templates';
-import type { EndRule, GameSettings, Participant, WinnerRule } from '@/domain/types';
+import { getTemplate, picturesNote } from '@/domain/templates';
+import type { EndRule, GameSettings, Participant, PicturesMode, WinnerRule } from '@/domain/types';
 
 export default function NewGameScreen() {
   const ui = useUi();
@@ -27,6 +27,7 @@ export default function NewGameScreen() {
   const [winner, setWinner] = useState<WinnerRule>(template?.winner ?? 'highest');
   const [saving, setSaving] = useState(false);
   const [roundsEdited, setRoundsEdited] = useState(false);
+  const [picturesMode, setPicturesMode] = useState<PicturesMode>('shared');
 
   useEffect(() => {
     recentPlayers(db).then(setRecent);
@@ -35,6 +36,10 @@ export default function NewGameScreen() {
   if (!template) return <Text style={{ padding: 20 }}>Spiel nicht gefunden.</Text>;
 
   const max = isTeams ? initialCount : template.maxPlayers;
+  const isPictures = template.kind === 'pictures';
+  // Pictures-Punkteblatt: die erste Zeile ist der Besitzer, die übrigen sind Mitspieler.
+  const sheet = isPictures && picturesMode === 'sheet';
+  const note = isPictures ? picturesNote(picturesMode) : template.note;
   const filled = names.map((n) => n.trim()).filter(Boolean);
   const enough = isTeams ? filled.length === initialCount : filled.length >= template.minPlayers;
   // Wizard: Runden ergeben sich aus den Karten, bis jemand die Zahl selbst ändert.
@@ -63,10 +68,22 @@ export default function NewGameScreen() {
     } else {
       participants = filled.map((name, i) => ({ id: `p${i + 1}`, name, color: PlayerColors[i % PlayerColors.length] }));
     }
+    let opponents: Participant[] | undefined;
+    if (sheet) {
+      // Nur der Besitzer zählt; die Mitspieler sind Spalten auf seinem Blatt.
+      opponents = participants.slice(1).map((p, i) => ({ ...p, id: `o${i + 1}` }));
+      participants = participants.slice(0, 1);
+    }
     let end: EndRule = template.end;
     if (end.type === 'target') end = { type: 'target', target: target ?? end.target };
     if (end.type === 'rounds') end = { type: 'rounds', rounds: effectiveRounds ?? end.rounds };
-    const settings: GameSettings = { winner, end, modes: template.modes };
+    const settings: GameSettings = {
+      winner,
+      end,
+      modes: template.modes,
+      ...(isPictures ? { picturesMode } : {}),
+      ...(opponents ? { opponents } : {}),
+    };
     const id = await createGame(db, template.id, participants, settings);
     router.replace(`/partie/${id}`);
   }
@@ -78,7 +95,13 @@ export default function NewGameScreen() {
     <Screen footer={<Button title="Partie starten" onPress={start} disabled={!enough || !settingsOk || saving} />}>
       <Stack.Screen options={{ title: template.name }} />
       <Title sub={template.description}>Neue Partie</Title>
-      {template.note ? <Hint>{template.note}</Hint> : null}
+      {isPictures ? (
+        <View style={ui.row}>
+          <Chip title="Ein Handy für alle" active={picturesMode === 'shared'} onPress={() => setPicturesMode('shared')} />
+          <Chip title="Mein Punkteblatt" active={picturesMode === 'sheet'} onPress={() => setPicturesMode('sheet')} />
+        </View>
+      ) : null}
+      {note ? <Hint>{note}</Hint> : null}
       <GameGuide template={template} />
 
       {isTeams ? (
@@ -93,16 +116,20 @@ export default function NewGameScreen() {
         ))
       ) : (
         <>
-          <Label>Spieler</Label>
+          {sheet ? null : <Label>Spieler</Label>}
           {names.map((n, i) => (
+            <View key={i} style={{ gap: 10 }}>
+              {sheet && i === 0 ? <Label>Du</Label> : null}
+              {sheet && i === 1 ? <Label>Mitspieler</Label> : null}
             <NameRow
-              key={i}
               index={i}
+              placeholder={sheet ? (i === 0 ? 'Dein Name' : `Mitspieler ${i}`) : undefined}
               color={PlayerColors[i % PlayerColors.length]}
               value={n}
               onChange={(v) => setName(i, v)}
               onRemove={names.length > Math.max(template.minPlayers, 1) ? () => setNames(names.filter((_, j) => j !== i)) : undefined}
             />
+            </View>
           ))}
           {max === null || names.length < max ? (
             <Pressable style={s.add} onPress={() => setNames([...names, ''])} accessibilityRole="button">
@@ -181,8 +208,10 @@ function NameRow({
   value,
   onChange,
   onRemove,
+  placeholder,
 }: {
   index: number;
+  placeholder?: string;
   color: string;
   value: string;
   onChange: (v: string) => void;
@@ -196,7 +225,7 @@ function NameRow({
         <TextInput
           value={value}
           onChangeText={onChange}
-          placeholder={`Spieler ${index + 1}`}
+          placeholder={placeholder ?? `Spieler ${index + 1}`}
           placeholderTextColor={Colors.faint}
           style={s.nameInput}
           autoCapitalize="words"

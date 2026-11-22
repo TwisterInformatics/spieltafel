@@ -4,6 +4,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GameGuide } from '@/components/GameGuide';
+import { PicturesSheetTable } from '@/components/pictures';
 import { Avatar, Button, Card, Label, Screen, Title, useUi } from '@/components/ui';
 import { useLayout, useScaledStyles } from '@/constants/layout';
 import { Colors } from '@/constants/theme';
@@ -167,6 +168,11 @@ function roundLabel(game: Game, i: number): string {
 }
 
 function ScoreTable({ game }: { game: Game }) {
+  if (game.settings.picturesMode === 'sheet') return <PicturesSheetTable game={game} />;
+  return <PointsTable game={game} />;
+}
+
+function PointsTable({ game }: { game: Game }) {
   const s = useScaledStyles(sBase);
   const rows = scoreTable(game);
   const t = totals(game);
@@ -210,6 +216,13 @@ function Progress({ game }: { game: Game }) {
   const s = useScaledStyles(sBase);
   const end = game.settings.end;
   const leader = ranking(game)[0];
+  if (game.participants.length === 1) {
+    return (
+      <Card>
+        <Text style={ui.cardTitle}>{`${leader.total} ${leader.total === 1 ? 'Punkt' : 'Punkte'} auf deinem Blatt`}</Text>
+      </Card>
+    );
+  }
   if (end.type === 'phases' && leader.phases !== undefined) {
     return (
       <Card>
@@ -260,6 +273,7 @@ function Winner({ game }: { game: Game }) {
 function Ranking({ game, compact }: { game: Game; compact?: boolean }) {
   const ui = useUi();
   const s = useScaledStyles(sBase);
+  if (game.participants.length < 2) return null;
   if (compact) {
     // Tablet: alle Plätze als Zeilen in einer Karte, damit die ganze Rangliste sichtbar bleibt
     return (
