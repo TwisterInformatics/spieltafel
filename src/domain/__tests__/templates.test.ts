@@ -47,4 +47,11 @@ describe('Spielvorlagen', () => {
     expect(searchTemplates('flip 7').map((t) => t.id)).toEqual(['flip-7']);
     expect(searchTemplates('', 'Würfelspiel').map((t) => t.id)).toEqual(['maexle']);
   });
+
+  it('enthält Pictures mit Hinweis auf das eigene Punkteblatt, bis 10 Spieler', () => {
+    const [t] = searchTemplates('pictures');
+    expect(t.id).toBe('pictures');
+    expect(t.maxPlayers).toBe(10);
+    expect(t.note).toMatch(/eigenes Punkteblatt/);
+  });
 });

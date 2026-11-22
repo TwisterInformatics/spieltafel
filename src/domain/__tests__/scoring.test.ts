@@ -136,7 +136,7 @@ describe('Suche', () => {
     expect(searchTemplates('QWIRKLE').map((t) => t.id)).toEqual(['qwirkle']);
     expect(searchTemplates('zahlen').map((t) => t.id)).toEqual(['frei']);
     expect(searchTemplates('').length).toBe(TEMPLATES.length);
-    expect(searchTemplates('', 'Legespiel').map((t) => t.id)).toEqual(['qwirkle']);
+    expect(searchTemplates('', 'Legespiel').map((t) => t.id)).toEqual(['qwirkle', 'pictures']);
   });
 });
 

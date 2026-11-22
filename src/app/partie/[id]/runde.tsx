@@ -37,7 +37,9 @@ function RoundForm({ game }: { game: Game }) {
   const s = useScaledStyles(sBase);
   const db = useSQLiteContext();
   const { wide } = useLayout();
-  const kind = getTemplate(game.templateId)?.kind ?? 'rounds';
+  const template = getTemplate(game.templateId);
+  const kind = template?.kind ?? 'rounds';
+  const note = template?.note;
   const ps = game.participants;
   const [saving, setSaving] = useState(false);
 
@@ -119,6 +121,7 @@ function RoundForm({ game }: { game: Game }) {
   const form = (
     <Screen footer={<Button title="Runde speichern" onPress={save} disabled={!data || saving} />}>
       <Stack.Screen options={{ title }} />
+      {note ? <Hint>{note}</Hint> : null}
 
       {kind === 'rounds' || kind === 'skyjo' ? (
         <View style={wide ? s.playerGrid : s.playerList}>

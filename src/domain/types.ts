@@ -35,6 +35,8 @@ export interface GameTemplate {
   /** Anzahl Runden = Karten geteilt durch Spieler (Wizard: 60 Karten). */
   roundsFromDeck?: number;
   modes?: JassMode[];
+  /** Wichtiger Hinweis, der beim Start und beim Erfassen jeder Runde sichtbar ist. */
+  note?: string;
   /** Kurzanleitung in wenigen Sätzen, je ein Punkt pro Eintrag. */
   guide: string[];
   /** Ausführliche Anleitung im Netz. */
