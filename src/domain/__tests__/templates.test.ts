@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { TemplateColors } from '@/constants/theme';
 
-import { searchTemplates, TEMPLATES } from '../templates';
+import { picturesNote, searchTemplates, TEMPLATES } from '../templates';
 
 describe('Spielvorlagen', () => {
   it('haben eindeutige IDs und eine Farbe', () => {
@@ -56,5 +56,14 @@ describe('Spielvorlagen', () => {
     expect(searchTemplates('skipbo').map((t) => t.id)).toEqual(['skip-bo']);
     expect(searchTemplates('flip 7').map((t) => t.id)).toEqual(['flip-7']);
     expect(searchTemplates('', 'Würfelspiel').map((t) => t.id)).toEqual(['maexle']);
+  });
+
+  it('enthält Pictures bis 10 Spieler mit Hinweis je Variante', () => {
+    const [t] = searchTemplates('pictures');
+    expect(t.id).toBe('pictures');
+    expect(t.kind).toBe('pictures');
+    expect(t.maxPlayers).toBe(10);
+    expect(picturesNote('shared')).toMatch(/reihum/);
+    expect(picturesNote('sheet')).toMatch(/eigenes Punkteblatt/);
   });
 });

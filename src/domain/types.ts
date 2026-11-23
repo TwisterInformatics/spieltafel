@@ -1,5 +1,5 @@
 /** Art der Wertung. Bestimmt, welche Eingabe eine Runde hat und wie gerechnet wird. */
-export type ScoringKind = 'rounds' | 'skyjo' | 'jassSchieber' | 'differenzler' | 'coiffeur' | 'placement' | 'lives' | 'wizard' | 'phase10';
+export type ScoringKind = 'rounds' | 'skyjo' | 'jassSchieber' | 'differenzler' | 'coiffeur' | 'placement' | 'lives' | 'wizard' | 'phase10' | 'pictures';
 
 export type WinnerRule = 'highest' | 'lowest';
 
@@ -37,6 +37,8 @@ export interface GameTemplate {
   /** Anzahl Runden = Karten geteilt durch Spieler (Wizard: 60 Karten). */
   roundsFromDeck?: number;
   modes?: JassMode[];
+  /** Wichtiger Hinweis, der beim Start und beim Erfassen jeder Runde sichtbar ist. */
+  note?: string;
   /** Kurzanleitung in wenigen Sätzen, je ein Punkt pro Eintrag. */
   guide: string[];
   /** Ausführliche Anleitung im Netz. */
@@ -50,10 +52,19 @@ export interface Participant {
   members?: string[];
 }
 
+/**
+ * Pictures: «shared» = ein Handy für alle, die App rechnet alle Punkte.
+ * «sheet» = persönliches Punkteblatt, nur der Besitzer zählt.
+ */
+export type PicturesMode = 'shared' | 'sheet';
+
 export interface GameSettings {
   winner: WinnerRule;
   end: EndRule;
   modes?: JassMode[];
+  picturesMode?: PicturesMode;
+  /** Pictures-Punkteblatt: die Mitspieler, die nur als Spalten erscheinen. */
+  opponents?: Participant[];
 }
 
 /** Rohdaten einer Runde. Gerechnet wird immer erst in scoring.ts. */
@@ -76,7 +87,14 @@ export type RoundData =
   | { kind: 'lives'; losers: string[] }
   | { kind: 'wizard'; ansage: Record<string, number>; stiche: Record<string, number> }
   /** Phase 10: Restpunkte und wer in dieser Runde seine Phase geschafft hat. */
-  | { kind: 'phase10'; scores: Record<string, number>; done: string[] };
+  | { kind: 'phase10'; scores: Record<string, number>; done: string[] }
+  /**
+   * Pictures, ein Handy: guesses[wer tippt][wer gebaut hat] = Feld wie «B3»,
+   * actual[wer gebaut hat] = das richtige Feld.
+   */
+  | { kind: 'picturesShared'; guesses: Record<string, Record<string, string>>; actual: Record<string, string> }
+  /** Pictures, eigenes Blatt: Tipps und Auflösung je Mitspieler, dazu wie viele das eigene Foto erraten haben. */
+  | { kind: 'picturesSheet'; guesses: Record<string, string>; actual: Record<string, string>; guessedMine: number };
 
 export interface Game {
   id: string;

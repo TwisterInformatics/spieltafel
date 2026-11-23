@@ -47,6 +47,38 @@ export function phasesDone(game: Game): Record<string, number> {
   return out;
 }
 
+/** Pictures: Felder im 4×4-Raster der Fotos. */
+export const PICTURES_ROWS = ['A', 'B', 'C', 'D'];
+export const PICTURES_COLS = ['1', '2', '3', '4'];
+
+/**
+ * Pictures mit einem Handy: Für jeden richtigen Tipp bekommt der Tippende
+ * einen Punkt und der, dessen Foto erraten wurde, auch einen.
+ */
+export function picturesSharedScores(
+  guesses: Record<string, Record<string, string>>,
+  actual: Record<string, string>,
+  ids: string[],
+): Record<string, number> {
+  const out: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
+  for (const g of ids) {
+    for (const b of ids) {
+      if (g === b || !actual[b]) continue;
+      if (guesses[g]?.[b] === actual[b]) {
+        out[g] += 1;
+        out[b] += 1;
+      }
+    }
+  }
+  return out;
+}
+
+/** Pictures-Punkteblatt: eigene richtige Tipps plus wie viele das eigene Foto erraten haben. */
+export function picturesSheetScore(guesses: Record<string, string>, actual: Record<string, string>, guessedMine: number): number {
+  const correct = Object.keys(actual).filter((id) => actual[id] && guesses[id] === actual[id]).length;
+  return correct + guessedMine;
+}
+
 /** Punkte, die eine einzelne Runde jedem Teilnehmer gibt. */
 export function roundScores(round: RoundData, participants: Participant[]): Record<string, number> {
   const out: Record<string, number> = {};
@@ -84,6 +116,15 @@ export function roundScores(round: RoundData, participants: Participant[]): Reco
       break;
     case 'phase10':
       for (const p of participants) out[p.id] = round.scores[p.id] ?? 0;
+      break;
+    case 'picturesShared': {
+      const s = picturesSharedScores(round.guesses, round.actual, participants.map((p) => p.id));
+      for (const p of participants) out[p.id] = s[p.id] ?? 0;
+      break;
+    }
+    case 'picturesSheet':
+      // Das Blatt gehört dem einzigen Teilnehmer; die Mitspieler sind nur Spalten.
+      if (participants[0]) out[participants[0].id] = picturesSheetScore(round.guesses, round.actual, round.guessedMine);
       break;
     case 'coiffeur':
       // Nur das spielende Team schreibt; der Faktor wird beim Speichern mitgegeben.

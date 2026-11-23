@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
+import { PicturesRound } from '@/components/pictures';
 import { Avatar, Button, Card, Chip, Hint, Label, NumberField, Screen, useUi } from '@/components/ui';
 import { useLayout, useScaledStyles } from '@/constants/layout';
 import { Colors } from '@/constants/theme';
@@ -39,9 +40,11 @@ function RoundForm({ game }: { game: Game }) {
   const s = useScaledStyles(sBase);
   const db = useSQLiteContext();
   const { wide } = useLayout();
-  const templateKind = getTemplate(game.templateId)?.kind ?? 'rounds';
+  const template = getTemplate(game.templateId);
+  const templateKind = template?.kind ?? 'rounds';
   // Partien, die vor der Umstellung auf Leben gestartet wurden, zählen weiter normale Punkte.
   const kind = templateKind === 'lives' && game.settings.end.type !== 'lastStanding' ? 'rounds' : templateKind;
+  const note = template?.note;
   const ps = game.participants;
   const [saving, setSaving] = useState(false);
 
@@ -114,21 +117,30 @@ function RoundForm({ game }: { game: Game }) {
     if (anyValue || done.length > 0) data = { kind: 'phase10', scores: filled(scores), done };
   }
 
-  async function save() {
-    if (!data) return;
+  async function saveData(d: RoundData) {
     setSaving(true);
-    await addRound(db, game.id, data);
+    await addRound(db, game.id, d);
     const updated = await getGame(db, game.id);
     if (updated && isFinishedByRules(updated)) await finishGame(db, game.id);
     router.back();
   }
 
+  async function save() {
+    if (data) await saveData(data);
+  }
+
   const nextNo = game.rounds.length + 1;
   const title = `Runde ${nextNo} erfassen`;
 
-  const form = (
+  const form = kind === 'pictures' ? (
+    <>
+      <Stack.Screen options={{ title }} />
+      <PicturesRound game={game} saving={saving} onSave={saveData} />
+    </>
+  ) : (
     <Screen footer={<Button title="Runde speichern" onPress={save} disabled={!data || saving} />}>
       <Stack.Screen options={{ title }} />
+      {note ? <Hint>{note}</Hint> : null}
 
       {kind === 'rounds' || kind === 'skyjo' ? (
         <View style={wide ? s.playerGrid : s.playerList}>

@@ -1,4 +1,4 @@
-import type { GameTemplate, JassMode } from './types';
+import type { GameTemplate, JassMode, PicturesMode } from './types';
 
 /** Trumpf-Faktoren beim Schieber. Viele Runden spielen eigene Hausregeln, deshalb nur Vorgabe. */
 export const SCHIEBER_MODES: JassMode[] = [
@@ -378,6 +378,27 @@ export const TEMPLATES: GameTemplate[] = [
     },
   },
   {
+    id: 'pictures',
+    name: 'Pictures',
+    category: 'Legespiel',
+    description: '3 bis 10 Spieler · Bilder nachbauen und erraten',
+    keywords: ['pictures', 'bilder', 'fotos', 'nachbauen', 'erraten', 'pd-verlag', 'spiel des jahres'],
+    kind: 'pictures',
+    minPlayers: 3,
+    maxPlayers: 10,
+    winner: 'highest',
+    end: { type: 'rounds', rounds: 5 },
+    guide: [
+      '16 Fotos liegen im Raster aus. Jeder bekommt geheim eine Koordinate und damit sein Foto.',
+      'Jeder stellt sein Foto mit seinem Material nach, zum Beispiel mit Bauklötzen, Schnur oder Bildkarten.',
+      'Alle tippen auf ihrem eigenen Punkteblatt, welches Foto die anderen nachgebaut haben.',
+      'Für jeden richtigen Tipp gibt es einen Punkt für den, der richtig getippt hat, und einen für den, der das Foto gebaut hat.',
+      'Das Material wandert weiter, nach 5 Runden gewinnt die höchste Summe. Offiziell für 3 bis 5 Spieler; mit mehr Spielern braucht ihr zusätzliches Material.',
+      'In der App wählt ihr beim Start: ein Handy für alle, das reihum geht, oder jeder führt sein eigenes Punkteblatt.',
+    ],
+    rules: { url: 'https://de.wikipedia.org/wiki/Pictures_(Spiel)', source: 'Wikipedia' },
+  },
+  {
     id: 'frei',
     name: 'Freie Zählung',
     category: 'Frei',
@@ -397,6 +418,13 @@ export const TEMPLATES: GameTemplate[] = [
     ],
   },
 ];
+
+/** Hinweis zur Pictures-Variante, beim Start und bei jeder Runde sichtbar. */
+export function picturesNote(mode: PicturesMode): string {
+  return mode === 'shared'
+    ? 'Ein Handy für alle: Nach dem Bauen geht das Handy reihum. Jeder tippt geheim und gibt weiter. Zum Schluss tragt ihr ein, was jeder gebaut hat, und die App rechnet alle Punkte aus.'
+    : 'Dein eigenes Punkteblatt: Pro Mitspieler trägst du deinen Tipp und die Auflösung ein, dazu wie viele dein Foto erraten haben. Die anderen führen ihr eigenes Blatt, zum Beispiel auf ihrem Handy oder auf Papier.';
+}
 
 export function getTemplate(id: string): GameTemplate | undefined {
   return TEMPLATES.find((t) => t.id === id);

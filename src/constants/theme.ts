@@ -35,6 +35,7 @@ export const TemplateColors: Record<string, string> = {
   'flip-7': '#7a3fb0',
   maexle: '#5b6b2f',
   qwirkle: '#e0a526',
+  pictures: '#d0603a',
   frei: '#6b726d',
 };
 

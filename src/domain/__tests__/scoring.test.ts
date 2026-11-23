@@ -7,6 +7,8 @@ import {
   jassCounterPoints,
   openCoiffeurModes,
   phasesDone,
+  picturesSharedScores,
+  picturesSheetScore,
   ranking,
   scoreTable,
   skyjoRoundScores,
@@ -137,7 +139,7 @@ describe('Suche', () => {
     expect(searchTemplates('QWIRKLE').map((t) => t.id)).toEqual(['qwirkle']);
     expect(searchTemplates('zahlen').map((t) => t.id)).toEqual(['frei']);
     expect(searchTemplates('').length).toBe(TEMPLATES.length);
-    expect(searchTemplates('', 'Legespiel').map((t) => t.id)).toEqual(['qwirkle']);
+    expect(searchTemplates('', 'Legespiel').map((t) => t.id)).toEqual(['qwirkle', 'pictures']);
   });
 });
 
@@ -200,5 +202,31 @@ describe('Phase 10', () => {
     const g = game({ settings, rounds });
     expect(isFinishedByRules(g)).toBe(true);
     expect(ranking(g)[0].participant.id).toBe('a');
+  });
+});
+
+describe('Pictures', () => {
+  it('gibt bei einem Handy für alle dem Tippenden und dem Bauenden je einen Punkt', () => {
+    const actual = { a: 'A1', b: 'B2', c: 'C3' };
+    const guesses = {
+      a: { b: 'B2', c: 'D4' }, // a errät b
+      b: { a: 'A1', c: 'C3' }, // b errät a und c
+      c: { a: 'A2', b: 'B2' }, // c errät b
+    };
+    expect(picturesSharedScores(guesses, actual, ['a', 'b', 'c'])).toEqual({ a: 2, b: 4, c: 2 });
+  });
+  it('zählt fehlende Tipps als falsch', () => {
+    expect(picturesSharedScores({ a: {} }, { a: 'A1', b: 'B1' }, ['a', 'b'])).toEqual({ a: 0, b: 0 });
+  });
+  it('rechnet das eigene Blatt aus Treffern und erratenem eigenem Foto', () => {
+    expect(picturesSheetScore({ o1: 'B3', o2: 'A1', o3: 'D2' }, { o1: 'B3', o2: 'C4', o3: 'D2' }, 2)).toBe(4);
+  });
+  it('wertet beim eigenen Blatt nur den Besitzer', () => {
+    const g = game({
+      participants: [p('ich')],
+      settings: { winner: 'highest', end: { type: 'rounds', rounds: 5 }, picturesMode: 'sheet', opponents: [p('o1'), p('o2')] },
+      rounds: [{ kind: 'picturesSheet', guesses: { o1: 'A1', o2: 'B2' }, actual: { o1: 'A1', o2: 'B3' }, guessedMine: 1 }],
+    });
+    expect(totals(g)).toEqual({ ich: 2 });
   });
 });
